@@ -1,4 +1,6 @@
 extends Node2D
+@onready var accept_boss: AudioStreamPlayer = $Sound/AcceptBoss
+@onready var boss_monologue: AudioStreamPlayer = $Sound/BossMonologue
 
 @onready var player = $CharacterBody2D
 @onready var death_menu = $CanvasLayer/DeathMenu
@@ -87,6 +89,7 @@ var in_dialogue = false
 							[0, 0]] # END GAME. IDX 52 CREDITS - Destruction Ending
 							
 func _ready():
+	Engine.max_fps = 120
 	$CLOSE.disable_node($CLOSE)
 	$CanvasLayer/ColorRect.visible = true
 	player.died.connect(_on_player_died)
@@ -100,11 +103,14 @@ func _ready():
 	
 
 func _on_player_died():
+	TV.hide_ui()
+	FinalBoss.hide_ui()
 	death_menu.show_death()
 
 func enterBossRoom():
 	await get_tree().create_timer(2.0).timeout
 	$CLOSE.enable_node($CLOSE)
+	boss_monologue.play()
 	dialogue_message(wall_of_text_PHASE_1[i+1][0], wall_of_text_PHASE_1[i+1][1]) # BEGIN DIALOGUE
 
 func storyContinue():
@@ -159,6 +165,8 @@ func dialogue_progress():
 		player.current_hp = 50.0
 		player.hp_bar.value = player.current_hp
 		TV.ON = true
+		boss_monologue.stop()
+		accept_boss.play()
 	elif i == 38 and not MECHA_Activated: # Transform to Mecha
 		MECHA_Activated = false
 		TV.die()
@@ -168,6 +176,7 @@ func dialogue_progress():
 	elif i == 40: # Activate Mecha
 		FinalBoss.ON = true
 	elif i == 52: # Roll Screen Ending
+		
 		FinalBoss.die()
 		GATE.end()
 		pass
@@ -217,6 +226,7 @@ func _process(_delta):
 		progress = true
 	
 	if FinalBoss.current_hp <= 0 and FinalBoss.ON:
+		TV.play_boss_death()
 		FinalBoss.ON = false
 		await get_tree().create_timer(1.5).timeout
 		progress = true
